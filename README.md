@@ -17,3 +17,9 @@ npm run build
 node server/index.js
 ```
 Open **http://localhost:3001** on your computer or phone.
+
+## Data Storage
+All shop data is saved in a single JSON file, `data/shop-data.json`, created automatically on first run. The `data/` folder is git-ignored, so no shop records are committed. The server runs locally and has no user login yet.
+
+## Sample Data
+On first run, the app creates a demo shop with sample items and sales history in `data/shop-data.json`. Open the app and the forecasts appear immediately. To start with an empty shop, call the reset endpoint (`POST /api/reset`).
