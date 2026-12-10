@@ -14,6 +14,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ state, onNavigate }) => {
   const todaysSales = sales.filter((s) => s.date === today);
   const todaysUnits = todaysSales.reduce((acc, s) => acc + s.qty, 0);
   const todaysRevenue = todaysSales.reduce((acc, s) => acc + s.qty * s.salePrice, 0);
+  const itemById = new Map(items.map((i) => [i.id, i]));
+  const todaysProfit = todaysSales.reduce((acc, s) => {
+    const cost = itemById.get(s.itemId)?.purchaseCost ?? 0;
+    return acc + s.qty * (s.salePrice - cost);
+  }, 0);
+  const stockValue = items.reduce((acc, i) => acc + i.currentQty * i.purchaseCost, 0);
 
   const runningLow = items.filter((item) => {
     const f = forecasts[item.id];
@@ -60,8 +66,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ state, onNavigate }) => {
       {/* Summary Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-xl bg-white p-3.5 border border-slate-200 shadow-xs">
-          <p className="text-xs text-slate-500 font-medium">Total Items</p>
-          <p className="text-2xl font-bold text-slate-900 mt-0.5">{items.length}</p>
+          <p className="text-xs text-slate-500 font-medium">Stock Value ({items.length} items)</p>
+          <p className="text-xl font-bold text-slate-900 mt-0.5">
+            ₹{stockValue.toLocaleString('en-IN')}
+          </p>
         </div>
         <div className="rounded-xl bg-red-50 p-3.5 border border-red-200 shadow-xs">
           <p className="text-xs text-red-700 font-medium">Running Low</p>
@@ -76,7 +84,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ state, onNavigate }) => {
           <p className="text-xl font-bold text-teal-800 mt-0.5">
             ₹{todaysRevenue.toLocaleString('en-IN')}
           </p>
-          <p className="text-[11px] text-teal-700">{todaysUnits} units sold</p>
+          <p className="text-[11px] text-teal-700">
+            {todaysUnits} units • Profit ₹{todaysProfit.toLocaleString('en-IN')}
+          </p>
         </div>
       </div>
 

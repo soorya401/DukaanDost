@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, TrendingUp, Turtle, AlertCircle } from 'lucide-react';
+import { Download, TrendingUp, Turtle, AlertCircle, IndianRupee } from 'lucide-react';
 import { ShopState } from '../types';
 
 interface ReportsProps {
@@ -33,6 +33,23 @@ export const Reports: React.FC<ReportsProps> = ({ state }) => {
     .filter((i) => (i.outOfStockCount || 0) > 0 || i.currentQty === 0)
     .sort((a, b) => (b.outOfStockCount || 0) - (a.outOfStockCount || 0));
 
+  const stockCostValue = items.reduce((sum, i) => sum + i.currentQty * i.purchaseCost, 0);
+  const stockRetailValue = items.reduce((sum, i) => sum + i.currentQty * i.sellingPrice, 0);
+
+  const revenue30 = items.reduce((sum, i) => sum + (forecasts[i.id]?.qtyLast30 || 0) * i.sellingPrice, 0);
+  const cost30 = items.reduce((sum, i) => sum + (forecasts[i.id]?.qtyLast30 || 0) * i.purchaseCost, 0);
+  const profit30 = revenue30 - cost30;
+
+  const topMarginItems = [...items]
+    .filter((i) => i.sellingPrice > 0)
+    .map((i) => {
+      const unitProfit = i.sellingPrice - i.purchaseCost;
+      const marginPct = Math.round((unitProfit / i.sellingPrice) * 100);
+      return { item: i, unitProfit, marginPct };
+    })
+    .sort((a, b) => b.marginPct - a.marginPct)
+    .slice(0, 5);
+
   const exportInventory = () => {
     const header = [
       'Item Name',
@@ -41,6 +58,7 @@ export const Reports: React.FC<ReportsProps> = ({ state }) => {
       'Unit',
       'Buy Cost',
       'Sell Price',
+      'Margin %',
       'Supplier',
       'Daily Sales Rate',
       'Days Left',
@@ -56,6 +74,7 @@ export const Reports: React.FC<ReportsProps> = ({ state }) => {
         i.unit,
         String(i.purchaseCost),
         String(i.sellingPrice),
+        i.sellingPrice > 0 ? `${Math.round(((i.sellingPrice - i.purchaseCost) / i.sellingPrice) * 100)}%` : '0%',
         i.supplier,
         String(f?.dailyRate ?? 0),
         f?.daysLeft !== null && f?.daysLeft !== undefined ? String(f.daysLeft) : 'N/A',
@@ -81,6 +100,47 @@ export const Reports: React.FC<ReportsProps> = ({ state }) => {
 
   return (
     <div className="space-y-4">
+      {/* Profit & Margin Insights */}
+      <section className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-3 bg-emerald-50 border-b border-emerald-100">
+          <IndianRupee className="h-5 w-5 text-emerald-700" />
+          <h2 className="font-bold text-emerald-900 text-sm sm:text-base">Profit &amp; Margin Insights</h2>
+        </div>
+        <div className="p-4 space-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="rounded-xl bg-emerald-50/70 p-3 border border-emerald-100">
+              <p className="text-[11px] text-emerald-800 font-medium">30-Day Est. Profit</p>
+              <p className="text-lg font-bold text-emerald-900">₹{profit30.toLocaleString('en-IN')}</p>
+              <p className="text-[11px] text-emerald-700">Sales ₹{revenue30.toLocaleString('en-IN')}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3 border border-slate-200">
+              <p className="text-[11px] text-slate-600 font-medium">Stock Value (Cost)</p>
+              <p className="text-lg font-bold text-slate-900">₹{stockCostValue.toLocaleString('en-IN')}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3 border border-slate-200 col-span-2 sm:col-span-1">
+              <p className="text-[11px] text-slate-600 font-medium">Stock Value (Retail)</p>
+              <p className="text-lg font-bold text-slate-900">₹{stockRetailValue.toLocaleString('en-IN')}</p>
+            </div>
+          </div>
+
+          {topMarginItems.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold text-slate-600 mb-1.5">Highest-Margin Items</p>
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+                {topMarginItems.map(({ item, unitProfit, marginPct }) => (
+                  <div key={item.id} className="px-3 py-2 flex items-center justify-between text-xs sm:text-sm">
+                    <span className="font-medium text-slate-800 truncate pr-2">{item.name}</span>
+                    <span className="shrink-0 font-bold text-emerald-700">
+                      {marginPct}% (₹{unitProfit}/{item.unit})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Downloadable Reports */}
       <div className="rounded-2xl bg-white p-4 border border-slate-200 shadow-xs space-y-3">
         <h2 className="font-bold text-slate-900 text-base">Download Reports (CSV)</h2>
